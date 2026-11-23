@@ -197,6 +197,7 @@ namespace RooTerm
 			scripts_action.activate.connect(() => {
 				this.window.scripts.present();
 				GLib.Timeout.add(50, () => {
+					this.window.shell.register(this.window.scripts, "script");
 					this.window.dbus.call_shell_async("show", new GLib.Variant("(s)", "script"));
 					return false;
 				});

@@ -253,6 +253,7 @@ namespace RooTerm
 			this.shell = new GnomeShell(this);
 			this.connection_editor = new Dialog.Connection(this);
 			this.scripts = new Dialog.Script(this);
+			((Gtk.Application) this.application).add_window(this.scripts);
 			this.map.connect(() => {
 				this.shell.register(this, "main");
 			});
@@ -262,6 +263,9 @@ namespace RooTerm
 				GLib.BusNameWatcherFlags.NONE,
 				() => {
 					this.shell.register(this, "main");
+					if (this.scripts.get_mapped()) {
+						this.shell.register(this.scripts, "script");
+					}
 				},
 				() => {
 				}

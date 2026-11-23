@@ -160,6 +160,7 @@ namespace RooTerm.Dialog
 					}
 					Posix.kill(pid, Posix.Signal.TERM);
 				}
+				this.main.shell.register(this, "script");
 				this.main.dbus.call_shell_async("hide", new GLib.Variant("(s)", "script"));
 				return true;
 			});

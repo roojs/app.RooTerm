@@ -235,7 +235,7 @@ namespace RooTerm.Tab.Script
 					return;
 				}
 			}
-			if (!this.root_check.active) {
+			if (!this.needs_root_auth()) {
 				this.write(testing, pattern);
 				return;
 			}
@@ -244,6 +244,34 @@ namespace RooTerm.Tab.Script
 				this.authorizing = false;
 				this.authorize.end(res);
 			});
+		}
+
+		/**
+		 * Whether PolicyKit must run before {@link write}.
+		 *
+		 * Off skips auth. On with an unchanged row that was already
+		 * stored as root skips auth so Run/Test can repeat in one visit.
+		 *
+		 * @return true when ``pkexec`` should run
+		 */
+		private bool needs_root_auth()
+		{
+			if (!this.root_check.active) {
+				return false;
+			}
+			if (!this.row.run_as_root) {
+				return true;
+			}
+			if (this.path_entry.text.strip() != this.row.path) {
+				return true;
+			}
+			if (this.body.buffer.text != this.row.body) {
+				return true;
+			}
+			if (this.success_entry.text.strip() != this.row.success_regex) {
+				return true;
+			}
+			return false;
 		}
 
 		/**
