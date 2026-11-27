@@ -22,8 +22,10 @@ namespace RooTerm.Dialog
 	 * Script sender.
 	 *
 	 * One window. The stack is the command list, the edit form, the
-	 * host picker, and the terminals. {@link show_page} is the only
-	 * way to change page. Shell role ``script``.
+	 * host picker, and the terminals. Step buttons sit on the left of
+	 * the header; the forward step is accented. The bar hides while jobs
+	 * run. {@link show_page} is the only way to change page. Shell role
+	 * ``script``.
 	 *
 	 * == Example ==
 	 *
@@ -72,7 +74,14 @@ namespace RooTerm.Dialog
 		private Adw.HeaderBar header;
 		private Gtk.Button close_btn;
 		private Gtk.Button add_btn;
-		private Gtk.Button back_btn;
+		private Gtk.Box crumb_bar;
+		private Gtk.Button crumb_list;
+		private Gtk.Button crumb_edit;
+		private Gtk.Button crumb_plan;
+		private Gtk.Button crumb_run;
+		private Gtk.Image crumb_sep1;
+		private Gtk.Image crumb_sep2;
+		private Gtk.Image crumb_sep3;
 		private Page page = Page.LIST;
 
 		/**
@@ -104,7 +113,9 @@ namespace RooTerm.Dialog
 			this.stack.add_named(this.edit, Page.EDIT.to_string());
 			this.stack.add_named(this.hosts, Page.PLAN.to_string());
 			this.stack.add_named(this.run, Page.RUN.to_string());
-			this.close_btn = new Gtk.Button.with_label("Close");
+			this.close_btn = new Gtk.Button.from_icon_name("window-close-symbolic") {
+				tooltip_text = "Close"
+			};
 			this.close_btn.clicked.connect(() => {
 				this.close();
 			});
@@ -115,25 +126,76 @@ namespace RooTerm.Dialog
 				this.edit.load(new RooTerm.SQT.Script());
 				this.show_page(Page.EDIT);
 			});
-			this.back_btn = new Gtk.Button.with_label("Back");
-			this.back_btn.clicked.connect(() => {
-				switch (this.page) {
-					case Page.EDIT:
-						this.show_page(Page.LIST);
-						break;
-
-					case Page.PLAN:
-						this.show_page(Page.EDIT);
-						break;
-
-					case Page.RUN:
-						this.show_page(Page.EDIT);
-						break;
-
-					default:
-						break;
+			this.crumb_list = new Gtk.Button.with_label("Select command") {
+				css_classes = { "flat" }
+			};
+			this.crumb_list.clicked.connect(() => {
+				if (this.page == Page.LIST) {
+					return;
 				}
+				this.show_page(Page.LIST);
 			});
+			this.crumb_edit = new Gtk.Button.with_label("Edit command") {
+				css_classes = { "flat" }
+			};
+			this.crumb_edit.clicked.connect(() => {
+				if (this.page == Page.EDIT) {
+					return;
+				}
+				this.show_page(Page.EDIT);
+			});
+			this.crumb_plan = new Gtk.Button.with_label("Select target") {
+				css_classes = { "flat" }
+			};
+			this.crumb_plan.clicked.connect(() => {
+				if (this.page == Page.PLAN) {
+					return;
+				}
+				if (this.page == Page.EDIT) {
+					this.edit.run_btn.clicked();
+					return;
+				}
+				this.show_page(Page.PLAN);
+			});
+			this.crumb_run = new Gtk.Button.with_label("Execute") {
+				css_classes = { "flat" }
+			};
+			this.crumb_run.clicked.connect(() => {
+				if (this.page == Page.RUN) {
+					return;
+				}
+				if (this.page == Page.PLAN) {
+					this.run.start_btn.clicked();
+					return;
+				}
+				this.title = this.edit.row.path.strip() != ""
+					? "Execute '" + this.edit.row.path.strip() + "'"
+					: "Execute";
+				this.show_page(Page.RUN);
+			});
+			this.crumb_sep1 = new Gtk.Image.from_icon_name("go-next-symbolic") {
+				pixel_size = 12,
+				css_classes = { "dim-label" }
+			};
+			this.crumb_sep2 = new Gtk.Image.from_icon_name("go-next-symbolic") {
+				pixel_size = 12,
+				css_classes = { "dim-label" }
+			};
+			this.crumb_sep3 = new Gtk.Image.from_icon_name("go-next-symbolic") {
+				pixel_size = 12,
+				css_classes = { "dim-label" }
+			};
+			this.crumb_bar = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 4) {
+				css_classes = { "script-crumbs" },
+				halign = Gtk.Align.START
+			};
+			this.crumb_bar.append(this.crumb_list);
+			this.crumb_bar.append(this.crumb_sep1);
+			this.crumb_bar.append(this.crumb_edit);
+			this.crumb_bar.append(this.crumb_sep2);
+			this.crumb_bar.append(this.crumb_plan);
+			this.crumb_bar.append(this.crumb_sep3);
+			this.crumb_bar.append(this.crumb_run);
 			this.header = new Adw.HeaderBar() {
 				show_start_title_buttons = false,
 				show_end_title_buttons = false
@@ -168,6 +230,77 @@ namespace RooTerm.Dialog
 		}
 
 		/**
+		 * Step buttons on the header left. Earlier steps stay plain and
+		 * clickable. The ``forward`` css class marks the advance action. The bar
+		 * hides while jobs run so the title can show progress.
+		 */
+		private void refresh_crumb_bar()
+		{
+			this.crumb_list.remove_css_class("forward");
+			this.crumb_edit.remove_css_class("forward");
+			this.crumb_plan.remove_css_class("forward");
+			this.crumb_run.remove_css_class("forward");
+			this.crumb_list.remove_css_class("current");
+			this.crumb_edit.remove_css_class("current");
+			this.crumb_plan.remove_css_class("current");
+			this.crumb_run.remove_css_class("current");
+			this.crumb_edit.visible = false;
+			this.crumb_plan.visible = false;
+			this.crumb_run.visible = false;
+			this.crumb_sep1.visible = false;
+			this.crumb_sep2.visible = false;
+			this.crumb_sep3.visible = false;
+			this.crumb_list.sensitive = true;
+			this.crumb_edit.sensitive = true;
+			this.crumb_plan.sensitive = true;
+			this.crumb_run.sensitive = true;
+			if (this.page == Page.RUN && !this.run.done) {
+				this.crumb_bar.visible = false;
+				return;
+			}
+			this.crumb_bar.visible = true;
+			switch (this.page) {
+				case Page.LIST:
+					this.crumb_list.add_css_class("current");
+					break;
+
+				case Page.EDIT:
+					this.crumb_edit.visible = true;
+					this.crumb_sep1.visible = true;
+					this.crumb_plan.visible = true;
+					this.crumb_sep2.visible = true;
+					this.crumb_edit.add_css_class("current");
+					this.crumb_plan.add_css_class("forward");
+					break;
+
+				case Page.PLAN:
+					this.crumb_edit.visible = true;
+					this.crumb_plan.visible = true;
+					this.crumb_run.visible = true;
+					this.crumb_sep1.visible = true;
+					this.crumb_sep2.visible = true;
+					this.crumb_sep3.visible = true;
+					this.crumb_plan.add_css_class("current");
+					this.crumb_run.add_css_class("forward");
+					break;
+
+				case Page.RUN:
+					this.crumb_edit.visible = true;
+					this.crumb_plan.visible = true;
+					this.crumb_run.visible = true;
+					this.crumb_sep1.visible = true;
+					this.crumb_sep2.visible = true;
+					this.crumb_sep3.visible = true;
+					this.crumb_run.add_css_class("current");
+					this.crumb_run.sensitive = false;
+					break;
+
+				default:
+					break;
+			}
+		}
+
+		/**
 		 * Show one sender page and repack the header for it.
 		 *
 		 * @param page list, edit, plan, or run
@@ -180,10 +313,10 @@ namespace RooTerm.Dialog
 				this.header.remove(this.close_btn);
 			}
 			if (this.add_btn.parent != null) {
-				this.header.remove(this.add_btn);
+				this.add_btn.unparent();
 			}
-			if (this.back_btn.parent != null) {
-				this.header.remove(this.back_btn);
+			if (this.crumb_bar.parent != null) {
+				this.header.remove(this.crumb_bar);
 			}
 			if (this.edit.run_btn.parent != null) {
 				this.header.remove(this.edit.run_btn);
@@ -197,8 +330,8 @@ namespace RooTerm.Dialog
 			switch (page) {
 				case Page.LIST:
 					this.title = "Script sender";
-					this.header.pack_start(this.close_btn);
-					this.header.pack_end(this.add_btn);
+					this.list.attach_add_command(this.add_btn);
+					this.header.pack_end(this.close_btn);
 					break;
 
 				case Page.EDIT:
@@ -206,8 +339,7 @@ namespace RooTerm.Dialog
 					if (this.edit.row.id > 0) {
 						this.title = "Edit Command";
 					}
-					this.header.pack_start(this.back_btn);
-					this.header.pack_end(this.edit.run_btn);
+					this.header.pack_end(this.close_btn);
 					break;
 
 				case Page.PLAN:
@@ -215,15 +347,14 @@ namespace RooTerm.Dialog
 					if (this.edit.row.path.strip() != "") {
 						this.title = "Hosts to execute '" + this.edit.row.path.strip() + "'";
 					}
-					this.header.pack_start(this.back_btn);
-					this.header.pack_end(this.run.start_btn);
+					this.header.pack_end(this.close_btn);
 					this.hosts.refresh_select();
 					this.hosts.picks_changed();
 					break;
 
 				case Page.RUN:
 					if (this.run.done) {
-						this.header.pack_start(this.back_btn);
+						this.header.pack_end(this.close_btn);
 						break;
 					}
 					this.header.pack_end(this.run.cancel_btn);
@@ -231,6 +362,10 @@ namespace RooTerm.Dialog
 
 				default:
 					break;
+			}
+			this.refresh_crumb_bar();
+			if (this.crumb_bar.visible) {
+				this.header.pack_start(this.crumb_bar);
 			}
 		}
 	}

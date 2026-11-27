@@ -22,8 +22,8 @@ namespace RooTerm.Tab.Script
 	 * Command list for {@link RooTerm.Dialog.Script}.
 	 *
 	 * Search, the nickname column, and the command column.
-	 * Double-click and the play button both open
-	 * {@link RooTerm.Tab.Script.Edit}.
+	 * Double-click opens {@link RooTerm.Tab.Script.Edit}.
+	 * The play button opens {@link RooTerm.Tab.Script.Hosts}.
 	 *
 	 * == Example ==
 	 *
@@ -35,6 +35,10 @@ namespace RooTerm.Tab.Script
 	{
 		private weak RooTerm.Dialog.Script sender;
 		private RooTerm.Filter.Script filter;
+		/**
+		 * Search row; {@link attach_add_command} may add a trailing button.
+		 */
+		public Gtk.Box search_tools;
 
 		/**
 		 * @param sender script sender window
@@ -127,7 +131,15 @@ namespace RooTerm.Tab.Script
 						return;
 					}
 					this.sender.edit.load(row);
-					this.sender.show_page(RooTerm.Dialog.Script.Page.EDIT);
+					this.sender.hosts.task = new RooTerm.SQT.Task() {
+						is_script = true,
+						script_id = row.id,
+						is_draft = true
+					};
+					this.sender.hosts.tasks.save(this.sender.hosts.task);
+					this.sender.hosts.script = row;
+					this.sender.run.stopped = false;
+					this.sender.show_page(RooTerm.Dialog.Script.Page.PLAN);
 				});
 				item.child = button;
 			});
@@ -165,14 +177,14 @@ namespace RooTerm.Tab.Script
 			search.search_changed.connect(() => {
 				this.filter.search = search.text;
 			});
-			var search_row = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 0) {
+			this.search_tools = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 12) {
 				margin_start = 16,
 				margin_end = 16,
 				margin_top = 12,
 				margin_bottom = 12
 			};
-			search_row.append(search);
-			this.append(search_row);
+			this.search_tools.append(search);
+			this.append(this.search_tools);
 			this.append(body);
 			this.sender.store.notify["empty"].connect(() => {
 				if (this.sender.store.empty) {
@@ -195,6 +207,19 @@ namespace RooTerm.Tab.Script
 				return;
 			}
 			body.visible_child_name = "list";
+		}
+
+		/**
+		 * Pack **Add command** to the right of the search entry.
+		 *
+		 * @param add header button reparented here on the list page
+		 */
+		public void attach_add_command(Gtk.Button add)
+		{
+			if (add.parent != null) {
+				add.unparent();
+			}
+			this.search_tools.append(add);
 		}
 	}
 }

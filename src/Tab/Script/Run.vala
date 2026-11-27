@@ -102,6 +102,9 @@ namespace RooTerm.Tab.Script
 				vexpand = true
 			};
 			this.tabs.add_css_class("vte-host");
+			this.tabs.notify["selected-page"].connect(() => {
+				this.sync_strip_selection();
+			});
 			this.strip = new Gtk.Box(Gtk.Orientation.HORIZONTAL, 2) {
 				hexpand = true
 			};
@@ -183,7 +186,27 @@ namespace RooTerm.Tab.Script
 				if (this.tabs.n_pages > 0) {
 					this.tabs.selected_page = this.tabs.get_nth_page(0);
 				}
+				this.sync_strip_selection();
 			});
+		}
+
+		/**
+		 * Match bottom host chips to {@link tabs.selected_page}.
+		 */
+		private void sync_strip_selection()
+		{
+			var selected = this.tabs.selected_page;
+			for (var i = 0; i < this.jobs.size; i++) {
+				var chip = this.jobs.get(i).chip;
+				if (chip == null) {
+					continue;
+				}
+				if (selected != null && this.jobs.get(i).page == selected) {
+					chip.add_css_class("selected");
+					continue;
+				}
+				chip.remove_css_class("selected");
+			}
 		}
 
 		/**
@@ -220,7 +243,7 @@ namespace RooTerm.Tab.Script
 				child = chip_box,
 				tooltip_text = conn.name
 			};
-			chip.add_css_class("flat");
+			chip.add_css_class("script-run-chip");
 			chip.clicked.connect(() => {
 				this.tabs.selected_page = page;
 			});

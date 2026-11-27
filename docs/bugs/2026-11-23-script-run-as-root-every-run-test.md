@@ -30,3 +30,13 @@
 - **Run/Test** again without edits → no `pkexec`, host picker opens, hosts show root when connection has sudo.
 - Change command body, **Run/Test** → `pkexec` again.
 - Untick **Run as root**, **Run/Test** → no `pkexec`.
+
+## Evidence
+
+- **✔️** 2026-11-27 — user hit `pkexec` on **Run/Test** for unchanged root script `apt upgrade` (id 1, `run_as_root = 1`, `updated_dt` 13:27:18).
+- **✔️** Running process was `/usr/bin/rooterm --toggle` (dated 2026-11-18, `RooTerm 0.1.5` in `~/.cache/rooterm/rooterm.debug.log`), which predates commit `2854b24` and lacks `needs_root_auth()`.
+- **✔️** `build/rooterm` (built 2026-11-27 13:10, `0.1.5-dev.2854b24-dirty`) contains `roo_term_tab_script_edit_needs_root_auth` and matches `src/Tab/Script/Edit.vala`.
+
+## Next
+
+- **🔷** **⏳** Quit `/usr/bin/rooterm` and verify against `./build/rooterm --debug` (or install with `sudo meson install -C build`), then confirm **Run/Test** on an unchanged `run_as_root` script no longer triggers `pkexec`.
